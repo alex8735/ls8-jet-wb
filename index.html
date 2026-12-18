@@ -25,6 +25,8 @@ main{max-width:640px;margin:0 auto;padding:12px 16px 40px}
 .tab[hidden]{display:none}
 .checks summary{display:flex;justify-content:space-between;gap:8px}.checks summary span{color:var(--mute);font-variant-numeric:tabular-nums}
 .checks summary span.done{color:var(--ok)}
+.checks h2{margin:16px 0 8px}.checks h2:first-child{margin-top:0}
+.checks .emg{border-left:5px solid var(--bad)}.checks .emg summary{color:var(--bad)}
 .checks label.item{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-top:1px solid var(--line);line-height:1.35}
 .checks input{width:24px;height:24px;flex:none;margin:0;accent-color:var(--ok)}
 .checks input:checked+span{color:var(--mute);text-decoration:line-through}
@@ -215,7 +217,7 @@ details.sub{margin-top:8px}details[open]>summary{margin-bottom:8px}
 </div>
 <div class="tab" id="tab-checks" hidden>
   <div class="checks" id="checkLists"></div>
-  <p class="muted">Short summaries of routine jet procedures, with page numbers of the flight manual supplement MD20-AFM-00-001 Issue 01. The official manual applies. Ticks clear after one hour without a new tick.</p>
+  <p class="muted">Short summaries of jet procedures, with page numbers of the flight manual supplement MD20-AFM-00-001 Issue 01. The official manual applies. Ticks clear after one hour without a new tick.</p>
 </div>
 </main>
 <script>
@@ -768,6 +770,21 @@ function render(){
 
 // ---- routine jet checklists. A string is a tickable step; {h} a sub-heading; {w} a caution.
 var CHECKS=[
+ {id:'restart',e:1,t:'Engine failure / restart',p:'3.2, p. 3-1',i:[
+  'Normal flight attitude','Airspeed stable, below 120 km/h','Cycle Jet Control RUN → EXT → RUN','Watch start screen: battery voltage, EGT and RPM rising, error messages','Engine running normally: set thrust',
+  {w:'No restart: retract (only after cool-down has finished) and soar on, or land with the engine extended. Keep your airspeed.'}]},
+ {id:'fire',e:1,t:'Engine fire in flight',p:'3.3.2, p. 3-5',i:[
+  {w:'Shut down at once. DO NOT RETRACT. Suspect fire if EGT is abnormally high, especially at low RPM or with the engine off.'},
+  'Jet Control to EXT: do not retract','EGT below 55 °C: EDU Main OFF, engine stays extended','Smoke or fumes: open ventilation','Land as soon as possible, engine extended','Before next flight: confirm aircraft is serviceable']},
+ {id:'hot',e:1,t:'Engine hot while retracted',p:'3.3, p. 3-7',i:[
+  {w:'Red warning on display: above 55 °C. Above 450 °C: possible engine bay fire, EXTEND IMMEDIATELY.'},
+  'Jet Master ON, EDU Main ON','Jet Control to EXT','Watch EGT','EGT stable below 50 °C and nothing abnormal: may retract','EGT stays high: Jet Master OFF, land as soon as possible, engine extended','Smoke or fumes: open ventilation','Before next flight: confirm aircraft is serviceable']},
+ {id:'efire',e:1,t:'Electrical fire (smoke)',p:'3.3.3, p. 3-6',i:[
+  {w:'Smoke or fumes from instrument panel, baggage compartment or engine bay.'},
+  'Switch off the master switch supplying the circuits','Land as soon as possible','Before next flight: confirm aircraft is serviceable']},
+ {id:'efail',e:1,t:'Electrical failure',p:'3.3.4, p. 3-6',i:[
+  {w:'With failed power or a flat jet battery the extended engine CANNOT be retracted.'},
+  'Continue flight with engine extended','Do not exceed 240 km/h']},
  {id:'daily',t:'Daily inspection',p:'4.3–4.4, p. 4-2',i:[
   {w:'If the jet system is not serviceable, disconnect its power supply. The aircraft may still fly as a glider.'},
   {h:'Engine bay'},'Extend the engine in maintenance mode','Batteries correctly connected','Wiring plugs on front of engine box secured','Fuel tubing on left side secured','No loose items in engine box','No fuel leaks or fuel build-up in box','Exit maintenance mode; extend and retract the engine',
@@ -798,7 +815,7 @@ function refreshTicks(){CHECKS.forEach(function(c){
   var box=$('chk_'+c.id),all=box.querySelectorAll('input'),n=0;
   all.forEach(function(e,k){e.checked=!!(d&&d.on.indexOf(k)>=0);if(e.checked)n++});
   var sum=box.querySelector('summary span');sum.textContent=n+'/'+all.length;sum.className=n===all.length?'done':''})}
-$('checkLists').innerHTML=CHECKS.map(function(c){return '<details class="card" id="chk_'+c.id+'"><summary>'+c.t+' <span></span></summary><div class="muted">Manual '+c.p+'</div>'+
+$('checkLists').innerHTML=CHECKS.map(function(c,k){return (k===0||!c.e!==!CHECKS[k-1].e?'<h2>'+(c.e?'Emergency':'Routine')+'</h2>':'')+'<details class="card'+(c.e?' emg':'')+'" id="chk_'+c.id+'"><summary>'+c.t+' <span></span></summary><div class="muted">Manual '+c.p+'</div>'+
   c.i.map(function(x){return typeof x==='string'?'<label class="item"><input type="checkbox"><span>'+esc(x)+'</span></label>':x.h?'<h3>'+x.h+'</h3>':'<p class="warn">'+esc(x.w)+'</p>'}).join('')+
   '<div class="btns"><button data-clear="'+c.id+'">Clear ticks</button></div></details>'}).join('');
 $('checkLists').addEventListener('change',function(ev){var box=ev.target.closest('details'),on=[];
