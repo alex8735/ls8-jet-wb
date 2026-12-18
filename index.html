@@ -18,11 +18,19 @@ html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;padding:0 0 env(safe-area-inset-bottom)}
 header{background:#0b3d63;color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;justify-content:space-between;align-items:baseline}
 header h1{font-size:18px;margin:0}header small{opacity:.8;font-size:12px}
-.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.tabs{display:grid;grid-template-columns:1fr 1fr 1fr;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
 .tabs button{border:0;border-radius:0;background:none;padding:13px 0;font-weight:700;color:var(--mute);border-bottom:3px solid transparent}
 .tabs button.on{color:var(--accent);border-bottom-color:var(--accent)}
 main{max-width:640px;margin:0 auto;padding:12px 16px 40px}
 .tab[hidden]{display:none}
+#manToc button{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;background:none;padding:10px 0;font-weight:700}
+#manToc button.l3{padding-left:14px;font-weight:400}#manToc button.l4{padding-left:28px;font-weight:400;color:var(--mute)}
+#manBody{overflow-wrap:anywhere;line-height:1.45}#manBody h1,#manBody h2,#manBody h3,#manBody h4{scroll-margin-top:calc(60px + env(safe-area-inset-top));margin:18px 0 8px;text-transform:none;letter-spacing:0;color:var(--ink)}
+#manBody h1{font-size:19px}#manBody h2{font-size:18px}#manBody h3{font-size:16px}#manBody h4{font-size:14px}
+#manBody blockquote{margin:8px 0;padding:6px 10px;border-left:4px solid var(--warn);background:var(--env);border-radius:0 8px 8px 0}
+#manBody .scroll{overflow-x:auto}#manBody table{overflow-wrap:normal;font-size:12px}#manBody td,#manBody th{border:1px solid var(--line);padding:4px 6px;text-align:left;vertical-align:top;white-space:normal}
+#manBody ul,#manBody ol{padding-left:22px}#manBody hr{border:0;border-top:1px solid var(--line)}
+#manTop{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:6;box-shadow:0 2px 8px rgba(0,0,0,.3)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 12px}
 h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:0 0 10px}
 h3{font-size:14px;margin:14px 0 2px;color:var(--ink)}
@@ -96,7 +104,7 @@ details.sub{margin-top:8px}details[open]>summary{margin-bottom:8px}
 .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 </style>
 <header><h1>LS8 Jet · Weight &amp; Balance</h1><small id="hdr"></small></header>
-<nav class="tabs" role="tablist"><button id="tabFlight" data-tab="flight" role="tab">Flight</button><button id="tabConfig" data-tab="config" role="tab">Configuration</button></nav>
+<nav class="tabs" role="tablist"><button id="tabFlight" data-tab="flight" role="tab">Flight</button><button id="tabConfig" data-tab="config" role="tab">Configuration</button><button id="tabManual" data-tab="manual" role="tab">Manual</button></nav>
 <main>
 
 <!-- ============ FLIGHT PREPARATION ============ -->
@@ -206,6 +214,20 @@ details.sub{margin-top:8px}details[open]>summary{margin-bottom:8px}
     <div class="btns"><button id="resetConfig" class="edit-only">Restore D-KXVZ values from report</button></div>
     <p class="muted" id="resetNote"></p>
   </section>
+</div>
+<div class="tab" id="tab-manual" hidden>
+  <section class="card" id="manEmpty">
+    <h2>Jet manual supplement</h2>
+    <p class="muted">The manual is not part of this app. Load your own copy (.md file) once; it stays on this device and works offline.</p>
+    <div class="btns"><button data-load>Load manual file</button></div>
+  </section>
+  <details class="card" id="manTocCard" open><summary>Contents</summary><div id="manToc"></div></details>
+  <section class="card" id="manCard"><div id="manBody"></div>
+    <p class="muted">Convenience copy only; the official manual applies.</p>
+    <div class="btns"><button data-load>Replace file</button><button id="manRemove">Remove from this device</button></div></section>
+  <button id="manTop">Contents ↑</button>
+  <input type="file" id="manFile" hidden>
+  <p class="warn" id="manErr"></p>
 </div>
 </main>
 <script>
@@ -493,7 +515,7 @@ function merge(dst,src){
 function load(){
   var s={tab:'flight',edit:false,conf:defConf(),pilot:defPilot(),flight:null,target:390,lib:{aircraft:{},pilot:{}}};
   try{var j=JSON.parse(localStorage.getItem(KEY)||'null');
-    if(j){merge(s.conf,j.conf);if(!j.ver&&j.conf&&j.conf.optCG===50)s.conf.optCG=70;merge(s.pilot,j.pilot);if(j.tab==='config')s.tab='config';if(isFinite(j.target))s.target=j.target;
+    if(j){merge(s.conf,j.conf);if(!j.ver&&j.conf&&j.conf.optCG===50)s.conf.optCG=70;merge(s.pilot,j.pilot);if(j.tab==='config'||j.tab==='manual')s.tab=j.tab;if(isFinite(j.target))s.target=j.target;
       ['aircraft','pilot'].forEach(function(k){var l=(j.lib||{})[k]||{};Object.keys(l).forEach(function(n){if(l[n]&&typeof l[n]==='object')s.lib[k][n]=l[n]})});
       s.flight=flightFrom(s);if(j.flight)merge(s.flight,j.flight);
       if((j.ver||0)<3){var dp=defPilot(),dc=defConf();s.pilot.weight=dp.weight;s.pilot.parachute=dp.parachute;s.pilot.supplies=dp.supplies;Object.assign(s.conf.defaults,dc.defaults);s.conf.optCG=70;s.flight=flightFrom(s,'15')}}}catch(e){}
@@ -575,7 +597,7 @@ function applyEdit(){var on=state.edit,t=$('tab-config');
   $('editState').textContent=on?'Editing':'Read-only';
   $('editHint').textContent=on?'Changes apply immediately. Tap Done when finished.':'Tap Edit to change aircraft or pilot values.'}
 function showTab(t){if(t!=='config'&&state.edit){state.edit=false;applyEdit()}
-  state.tab=t;$('tab-flight').hidden=t!=='flight';$('tab-config').hidden=t!=='config';
+  state.tab=t;$('tab-flight').hidden=t!=='flight';$('tab-config').hidden=t!=='config';$('tab-manual').hidden=t!=='manual';$('tabManual').classList.toggle('on',t==='manual');$('tabManual').setAttribute('aria-selected',t==='manual');
   $('tabFlight').classList.toggle('on',t==='flight');$('tabConfig').classList.toggle('on',t==='config');
   $('tabFlight').setAttribute('aria-selected',t==='flight');$('tabConfig').setAttribute('aria-selected',t==='config');save();window.scrollTo(0,0)}
 
@@ -756,6 +778,44 @@ function render(){
   configChecks();applyEdit();
 }
 
+// ---- manual: a local Markdown file, kept only on this device
+var MANKEY='ls8wb.manual';
+function mdInline(t){return esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*([^*\n]+)\*/g,'<i>$1</i>')}
+function mdRender(src){
+  var lines=src.split(/\r?\n/),out='',toc=[],i=0,m;
+  function cells(l){return l.trim().replace(/^\||\|$/g,'').split('|').map(function(c){return c.trim()})}
+  var item=/^\s*([-*]|\d+\.)\s+/,special=/^\s*(#{1,4}\s|\||>|---+\s*$|([-*]|\d+\.)\s)/;
+  while(i<lines.length){var l=lines[i];
+    if(!l.trim()){i++;continue}
+    if(m=l.match(/^(#{1,4})\s+(.*)/)){var n=m[1].length,id='man'+toc.length;if(n>1)toc.push({n:n,id:id,t:m[2].replace(/\*/g,'')});out+='<h'+n+(n>1?' id="'+id+'"':'')+'>'+mdInline(m[2])+'</h'+n+'>';i++}
+    else if(/^\s*---+\s*$/.test(l)){out+='<hr>';i++}
+    else if(/^\s*\|/.test(l)){var rows=[];while(i<lines.length&&/^\s*\|/.test(lines[i]))rows.push(cells(lines[i++]));
+      out+='<div class="scroll"><table>'+rows.map(function(r,k){if(r.every(function(c){return /^:?-+:?$/.test(c)}))return '';var h=k===0;if(h&&!r.join(''))return '';return '<tr>'+r.map(function(c){return (h?'<th>':'<td>')+mdInline(c)+(h?'</th>':'</td>')}).join('')+'</tr>'}).join('')+'</table></div>'}
+    else if(/^\s*>/.test(l)){var q=[];while(i<lines.length&&/^\s*>/.test(lines[i]))q.push(mdInline(lines[i++].replace(/^\s*>\s?/,'')));out+='<blockquote>'+q.join('<br>')+'</blockquote>'}
+    else if(item.test(l)){var ol=/^\s*\d/.test(l),tag=ol?'ol':'ul';out+='<'+tag+'>';
+      while(i<lines.length&&item.test(lines[i])&&/^\s*\d/.test(lines[i])===ol){var num_=parseInt(lines[i].trim(),10);out+='<li'+(ol?' value="'+num_+'"':'')+'>'+mdInline(lines[i].replace(item,''))+'</li>';i++}
+      out+='</'+tag+'>'}
+    else{var p=[mdInline(l)];i++;while(i<lines.length&&lines[i].trim()&&!special.test(lines[i]))p.push(mdInline(lines[i++]));out+='<p>'+p.join('<br>')+'</p>'}
+  }
+  return {html:out,toc:toc}}
+function showManual(src){
+  var d=src?mdRender(src):null;
+  $('manEmpty').hidden=!!d;$('manTocCard').hidden=$('manCard').hidden=$('manTop').hidden=!d;
+  $('manBody').innerHTML=d?d.html:'';
+  $('manToc').innerHTML=d?d.toc.map(function(h){return '<button class="l'+h.n+'" data-go="'+h.id+'">'+esc(h.t)+'</button>'}).join(''):''}
+$('tab-manual').addEventListener('click',function(ev){var t=ev.target.closest('button');if(!t)return;
+  if(t.hasAttribute('data-load'))$('manFile').click();
+  else if(t.dataset.go)$(t.dataset.go).scrollIntoView();
+  else if(t.id==='manTop'){$('manTocCard').open=true;$('manTocCard').scrollIntoView()}
+  else if(t.id==='manRemove')confirmTap(t,function(){localStorage.removeItem(MANKEY);showManual(null)})});
+$('manFile').onchange=function(){var file=this.files[0],inp=this;if(!file)return;var rd=new FileReader();
+  rd.onload=function(){var txt=String(rd.result);$('manErr').textContent='';
+    if(!/^#{1,4}\s/m.test(txt)){$('manErr').textContent='That file has no Markdown headings, so it was not loaded.';return}
+    try{localStorage.setItem(MANKEY,txt)}catch(e){$('manErr').textContent='Shown for now, but this browser could not save it.'}
+    showManual(txt);window.scrollTo(0,0)};
+  rd.readAsText(file);inp.value=''};
+var saved=null;try{saved=localStorage.getItem(MANKEY)}catch(e){}
+showManual(saved);
 buildStatic();bindFiles();refreshProfiles();fill();showTab(state.tab);render();applyEdit();
 if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)navigator.serviceWorker.register('sw.js').catch(function(){});
 })();
