@@ -13,7 +13,7 @@
 <style>
 :root{--bg:#f2f4f7;--card:#fff;--ink:#14202b;--mute:#5d6b78;--line:#d9e0e7;--accent:#0b3d63;--onaccent:#fff;--ok:#1b7f3b;--okbg:#e3f4e8;--bad:#b3261e;--badbg:#fde7e5;--warn:#8a5a00;--env:#e8f1f8;--envline:#0b3d63;--input:#fff}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1419;--card:#18212a;--ink:#e8eef3;--mute:#98a7b4;--line:#2c3945;--accent:#7cb8e8;--onaccent:#0e1419;--ok:#6fd58c;--okbg:#17321f;--bad:#ff8a80;--badbg:#3b1b19;--warn:#f0c060;--env:#1b2c3a;--envline:#7cb8e8;--input:#0f171e}}
-*{box-sizing:border-box}
+*{box-sizing:border-box}[hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;padding:0 0 env(safe-area-inset-bottom)}
 header{background:#0b3d63;color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;justify-content:space-between;align-items:baseline}
@@ -73,8 +73,15 @@ button:disabled{opacity:.45}
 .lg{display:flex;align-items:center;gap:6px;min-width:0}.lg small{color:var(--mute);display:block}
 .lgdot{flex:none;width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-weight:700;font-size:11px;border:2px solid;background:var(--card);color:var(--ink)}
 .lgdot.ok{border-color:var(--ok)}.lgdot.bad{border-color:var(--bad)}.lgdot.fill.ok{background:var(--ok);color:var(--card)}.lgdot.fill.bad{background:var(--bad);color:var(--card)}
-.mini{position:sticky;top:var(--tabh,48px);z-index:4;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:0 -16px 12px;padding:7px 16px;background:var(--card);border-bottom:1px solid var(--line);font-size:14px;font-variant-numeric:tabular-nums}
-.mini b{font-size:16px}
+.step{padding:12px 0;border-top:1px solid var(--line)}.step:first-child{border-top:0;padding-top:0}.step:last-child{padding-bottom:0}
+.step h2{display:flex;align-items:center;gap:8px;margin:0 0 8px}
+.step h2 i{font-style:normal;width:20px;height:20px;border-radius:50%;background:var(--accent);color:var(--onaccent);display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+.step .row{border-top:0;padding:2px 0}
+details.sub{margin-top:8px}details[open]>summary{margin-bottom:8px}
+.setup{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px}
+.setup div{background:var(--env);border-radius:12px;padding:10px;text-align:center}
+.setup b{display:block;font-size:34px;font-variant-numeric:tabular-nums}.setup span{font-size:13px;color:var(--mute)}
+.warnpill{background:var(--badbg);color:var(--warn)}
 .rec{margin:8px 0;padding:10px 12px;border-radius:12px;background:var(--env);font-size:14px;font-variant-numeric:tabular-nums}.rec b{font-weight:700}.rec button{margin-top:8px;padding:8px 12px;font-weight:600}
 .prof{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
 .prof textarea{width:100%;min-height:110px;font:12px/1.3 ui-monospace,Menlo,monospace;background:var(--input);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px;margin-top:8px}
@@ -83,27 +90,41 @@ button:disabled{opacity:.45}
 .warn{font-size:13px;color:var(--warn)}
 .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 </style>
-
 <header><h1>LS8 Jet · Weight &amp; Balance</h1><small id="hdr"></small></header>
 <nav class="tabs" role="tablist"><button id="tabFlight" data-tab="flight" role="tab">Flight</button><button id="tabConfig" data-tab="config" role="tab">Configuration</button></nav>
 <main>
 
 <!-- ============ FLIGHT PREPARATION ============ -->
 <div class="tab" id="tab-flight">
-  <div class="mini" id="mini"></div>
-
   <section class="card">
-    <h2>Today's loading</h2>
-    <div class="muted" style="margin-bottom:2px">Wingspan</div>
-    <div class="seg" id="fSpan"></div>
-    <div id="fWater"></div>
-    <div class="rec" id="tailRec"></div>
-    <div id="fFuel"></div>
-    <p class="warn">Check the aft CG limit with empty fuel — with fuel loaded the CG shifts forward.</p>
+    <div class="step">
+      <h2><i>1</i>Pilot</h2>
+      <div class="field"><select id="fPilotSel" aria-label="Pilot"></select></div>
+      <div class="muted" id="pilotSum"></div>
+      <details class="sub"><summary>Change weights for today</summary><div id="fPilotF"></div></details>
+    </div>
+    <div class="step"><h2><i>2</i>Wingspan</h2><div class="seg" id="fSpan"></div></div>
+    <div class="step"><h2><i>3</i>Water ballast</h2><div id="fWater"></div></div>
+    <div class="step"><h2><i>4</i>Fuel</h2><div id="fFuel"></div></div>
   </section>
 
   <div id="banner" class="banner"></div>
   <div id="fuelWarn"></div>
+
+  <section class="card">
+    <h2>Set up the glider</h2>
+    <div class="setup">
+      <div><b id="outTrim">–</b><span>trim weights</span></div>
+      <div><b id="outTail">–</b><span>tail water [L]</span></div>
+    </div>
+    <div class="muted" id="autoWhy"></div>
+    <details class="sub" id="manualBox"><summary>Set by hand <span class="pill warnpill" id="manualTag" hidden>MANUAL</span></summary>
+      <div class="muted" style="margin-top:8px">Trim weights on pedal rod</div>
+      <div class="seg4" id="fTrim"></div>
+      <div id="fTail"></div>
+      <div class="btns"><button id="autoBtn">Back to automatic</button></div>
+    </details>
+  </section>
 
   <section class="card">
     <div class="big">
@@ -117,33 +138,13 @@ button:disabled{opacity:.45}
     <div id="chart" style="margin-top:12px"></div>
   </section>
 
-  <section class="card">
-    <h2>Pilot &amp; cockpit</h2>
-    <div class="row txt"><label for="fPilotSel">Pilot<small>profile from Configuration</small></label><div class="field"><select id="fPilotSel"></select></div></div>
-    <div id="fPilotF"></div>
-    <div class="row" style="grid-template-columns:1fr">
-      <label>Trim weights on pedal rod<small id="trimLbl"></small></label>
-      <div class="seg4" id="fTrim"></div>
-      <div class="muted" id="trimInfo"></div>
-    </div>
-    <p class="muted" id="cockpitNote"></p>
-    <div class="btns"><button id="resetFlight">Reset to defaults</button></div>
-  </section>
-
-  <section class="card"><h2>Limits (weighing report)</h2><table id="lims"></table></section>
-  <section class="card"><h2>In-flight check</h2><table id="scen"></table></section>
-
-  <section class="card">
-    <h2>Optimise balance</h2>
-    <div id="opt"></div>
-    <div id="tgt"></div>
-    <div id="optOut"></div>
-  </section>
-
-  <section class="card">
-    <details><summary>Moment table</summary><table id="mom" style="margin-top:10px"></table>
+  <details class="card"><summary>Limits <span id="sumLims"></span></summary><table id="lims"></table></details>
+  <details class="card"><summary>In-flight check <span id="sumScen"></span></summary><table id="scen"></table></details>
+  <details class="card"><summary>Optimise balance</summary><div id="opt"></div><div id="tgt"></div><div id="optOut"></div></details>
+  <details class="card"><summary>Moment table</summary><table id="mom"></table>
     <p class="muted">Arms are mm aft of the datum; negative = forward. Water is 1 kg per litre. This tool is a planning aid: always verify against the official W&amp;B report and flight manual.</p></details>
-  </section>
+
+  <div class="btns" style="justify-content:center"><button id="resetFlight">Reset to defaults</button></div>
 </div>
 
 <!-- ============ CONFIGURATION ============ -->
@@ -160,7 +161,7 @@ button:disabled{opacity:.45}
     <h2>Flight defaults</h2>
     <p class="muted">Used by "Reset to defaults" on the Flight tab (pilot weight and supplies come from the pilot profile).</p>
     <div id="dFields"></div>
-    <div class="muted" style="margin-top:6px">Trim weights</div><div class="seg4" id="dTrim"></div>
+    <p class="muted">Trim weights and tail water are calculated automatically.</p>
   </section>
 
   <section class="card">
@@ -246,7 +247,7 @@ button:disabled{opacity:.45}
     return { mass: m, cg: wg.g2 * wg.b / m + wg.a, g1: m - wg.g2 };
   }
 
-  // Recommended tail trim water: 1 L per "ratio" kg of wing ballast. Fuel tanks float inside the water-ballast
+  // Recommended tail trim water: 1 L per `ratio` kg of wing ballast. Fuel tanks float inside the water-ballast
   // tanks, so fuel (litres x density) is counted as ballast too and shown as its own offset.
   function tailRecommendation(wingL, fuelL, density, ratio) {
     if (!(ratio > 0)) return { water: 0, fuel: 0, total: 0 };
@@ -372,7 +373,62 @@ button:disabled{opacity:.45}
     return lo === null ? null : [lo, hi];
   }
 
-  var api = { tailRecommendation: tailRecommendation, emptyFor: emptyFor, DEFAULTS: DEFAULTS, GLIDER: GLIDER, limitChecks: limitChecks, LOAD_KEYS: LOAD_KEYS, compute: compute, inside: inside, evaluate: evaluate,
+  // CG position within the permitted range at this mass: 0 % = forward limit, 100 % = aft limit
+  function cgPercent(poly, res) {
+    var ys = poly.map(function (p) { return p[1]; });
+    var m = Math.max(Math.min.apply(null, ys), Math.min(Math.max.apply(null, ys), res.mass));
+    var lim = cgLimitsAtMass(poly, m);
+    return lim && lim[1] > lim[0] ? (res.cg - lim[0]) / (lim[1] - lim[0]) * 100 : NaN;
+  }
+
+  // Chooses trim weights and tail water for the take-off the pilot has selected.
+  //  1. tail water offsets wing ballast + fuel (tailRecommendation)
+  //  2. trim weights (light pilot) are the count that puts the take-off CG closest to the optimum
+  //  3. with no trim weights and the CG still forward of optimum (heavy pilot), tail water is added
+  // Tail water is never set so high that any in-flight scenario goes beyond the aft limit.
+  // inp: cockpit kg, wing L, fuel L; trimN / tail are fixed values when set by hand, else null.
+  function autoLoad(cfg, inp) {
+    var opt = num(cfg.optCG), cap = num(cfg.tailMax) > 0 ? num(cfg.tailMax) : 100;
+    function r1(v) { return Math.round(v * 10) / 10; }
+    function loads(n, tail) {
+      return { pilot: num(inp.cockpit), tail: tail, fuel: num(inp.fuel), wing: num(inp.wing), nose: n * num(cfg.trimWeightMass), trimN: n };
+    }
+    function pct(n, tail) { return cgPercent(cfg.envelope, compute(cfg, loads(n, tail))); }
+    function aftSafe(n, tail) {
+      return scenarios(cfg, loads(n, tail)).every(function (s) { return !(cgPercent(cfg.envelope, s.res) > 100 + 1e-9); });
+    }
+    function check(n, tail, id) { return limitChecks(cfg, loads(n, tail)).filter(function (c) { return c.id === id; })[0].ok; }
+    function feasible(n, tail) {
+      return scenarios(cfg, loads(n, tail)).every(function (s) { var p = cgPercent(cfg.envelope, s.res); return p >= -1e-9 && p <= 100 + 1e-9; }) &&
+        check(n, tail, 'pilot') && check(n, tail, 'gnt');
+    }
+    var rec = tailRecommendation(inp.wing, inp.fuel, cfg.density, cfg.tailRatio), base = r1(Math.min(rec.total, cap));
+    var manualTail = inp.tail !== null && inp.tail !== undefined, manualTrim = inp.trimN !== null && inp.trimN !== undefined;
+    var counts = [], i;
+    if (manualTrim) counts = [num(inp.trimN)]; else for (i = 0; i <= num(cfg.trimWeightMax); i++) counts.push(i);
+    var best = null;
+    counts.forEach(function (n) {
+      var t = manualTail ? num(inp.tail) : base, why = '';
+      // tail water also counts towards the non-lifting parts limit
+      if (!manualTail) while (t > 0 && (!aftSafe(n, t) || !check(n, t, 'gnt'))) { why = !check(n, t, 'gnt') ? 'gnt' : 'aft'; t = Math.max(0, r1(t - 0.1)); }
+      var c = { n: n, tail: t, why: why, ok: feasible(n, t), off: Math.abs(pct(n, t) - opt) };
+      if (!best || (c.ok && !best.ok) || (c.ok === best.ok && c.off < best.off - 1e-9)) best = c;
+    });
+    var n = best.n, tail = best.tail, reduced = !manualTail && tail < base - 1e-9 ? best.why : '', pilotWater = 0;
+    if (!manualTail && n === 0 && !reduced) {
+      var start = tail;
+      while (pct(0, tail) < opt) {
+        var next = r1(tail + 0.1);
+        if (next > cap || !aftSafe(0, next) || !check(0, next, 'gnt')) break;
+        tail = next;
+      }
+      pilotWater = r1(tail - start);
+    }
+    return { trimN: n, tail: tail, rec: rec, base: base, pilotWater: pilotWater, reduced: reduced,
+      capped: !manualTail && num(cfg.tailMax) > 0 && tail >= cap - 1e-9, pct: pct(n, tail) };
+  }
+
+  var api = { autoLoad: autoLoad, cgPercent: cgPercent, tailRecommendation: tailRecommendation, emptyFor: emptyFor, DEFAULTS: DEFAULTS, GLIDER: GLIDER, limitChecks: limitChecks, LOAD_KEYS: LOAD_KEYS, compute: compute, inside: inside, evaluate: evaluate,
     cgLimitsAtMass: cgLimitsAtMass, massLimitsAtCG: massLimitsAtCG, scenarios: scenarios,
     ballastFor: ballastFor, pilotRange: pilotRange };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.WB = api;
@@ -391,10 +447,11 @@ function defConf(){return {
   aircraft:clone(G.aircraft),weighing:clone(G.weighing),winglets:clone(G.winglets),spanLimits:clone(G.spanLimits),
   limits:{gntMax:D.gntMax,pilotMin:D.pilotMin,pilotMax:D.pilotMax},
   trim:{mass:D.trimWeightMass,equiv:D.trimWeightEquiv,max:D.trimWeightMax},
-  name:G.aircraft.reg,density:D.density,tailRatio:25,optCG:70,optZone:5,arms:clone(D.arms),envelope:clone(D.envelope),
-  defaults:{fuel:30,wing:60,tail:3,trimN:3}}}
+  name:G.aircraft.reg,density:D.density,tailRatio:25,tailMax:0,optCG:70,optZone:5,arms:clone(D.arms),envelope:clone(D.envelope),
+  defaults:{fuel:30,wing:60}}}
 function defPilot(){return {name:'Pilot',weight:70,parachute:7,supplies:3}}
-function flightFrom(s,span){var d=s.conf.defaults;return {span:span||'15',pilot:s.pilot.weight,supplies:s.pilot.supplies,fuel:d.fuel,wing:d.wing,tail:d.tail,trimN:d.trimN}}
+function flightFrom(s,span){var d=s.conf.defaults;return {span:span||'15',pilot:s.pilot.weight,supplies:s.pilot.supplies,fuel:d.fuel,wing:d.wing,tail:0,trimN:0,manualTrim:false,manualTail:false}}
+function autoAgain(){state.flight.manualTrim=false;state.flight.manualTail=false}
 function esc(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 function merge(dst,src){
   if(!src||typeof src!=='object')return;
@@ -439,12 +496,12 @@ function spanLimHtml(){return ['15','18'].map(function(k){var p='conf.spanLimits
 
 function buildStatic(){
   $('fSpan').innerHTML=segBtns('flight.span',SPANS);
-  $('fWater').innerHTML=fld('flight.wing','Wing water ballast','litres','L')+fld('flight.tail','Tail trim water','litres','L');
-  $('fFuel').innerHTML=fld('flight.fuel','Fuel (diesel)','litres','L');
+  $('fWater').innerHTML=fld('flight.wing','Wing water','litres','L');
+  $('fFuel').innerHTML=fld('flight.fuel','Diesel','litres','L');
   $('fPilotF').innerHTML=fld('flight.pilot','Pilot weight','without parachute','kg')+fld('flight.supplies','Personal supplies','water, food, camera …','kg');
+  $('fTail').innerHTML=fld('flight.tail','Tail trim water','litres','L');
   $('fTrim').innerHTML=segBtns('flight.trimN',TRIMS);
-  $('dFields').innerHTML=fld('conf.defaults.fuel','Fuel','litres','L')+fld('conf.defaults.wing','Wing water ballast','litres','L')+fld('conf.defaults.tail','Tail trim water','litres','L');
-  $('dTrim').innerHTML=segBtns('conf.defaults.trimN',TRIMS);
+  $('dFields').innerHTML=fld('conf.defaults.fuel','Fuel','litres','L')+fld('conf.defaults.wing','Wing water ballast','litres','L');
   $('pilotFields').innerHTML=fld('pilot.name','Profile name','','',1)+fld('pilot.weight','Pilot weight','default, without parachute','kg')+fld('pilot.parachute','Parachute weight','added to the pilot weight','kg')+fld('pilot.supplies','Personal supplies','default: water, food, camera …','kg');
   $('profPilot').innerHTML=profHtml('pilot');$('profAircraft').innerHTML=profHtml('aircraft');
   $('acFields').innerHTML=fld('conf.name','Profile name','','',1)+fld('conf.aircraft.reg','Registration','','',1)+fld('conf.aircraft.type','Type','','',1)+fld('conf.aircraft.wn','Serial no. (W/N)','','',1)+
@@ -456,7 +513,7 @@ function buildStatic(){
     fld('conf.optCG','Optimal CG','0 % = forward limit, 100 % = aft limit','%')+fld('conf.optZone','Optimal zone ±','around the optimal CG','%');
   $('armFields').innerHTML=ARMS.map(function(a){return fld('conf.arms.'+a[0],a[1],'','mm')}).join('');
   $('trimFields').innerHTML=fld('conf.trim.mass','Mass of one trim weight','','kg')+fld('conf.trim.equiv','Pilot mass replaced by one','','kg')+
-    fld('conf.trim.max','Number of trim weights available','','')+fld('conf.tailRatio','Wing ballast per 1 L tail water','water and fuel, kg','kg')+fld('conf.density','Diesel density','','kg/l');
+    fld('conf.trim.max','Number of trim weights available','','')+fld('conf.tailRatio','Wing ballast per 1 L tail water','water and fuel, kg','kg')+fld('conf.tailMax','Tail tank capacity','0 = no limit set','L')+fld('conf.density','Diesel density','','kg/l');
   $('envFields').innerHTML=D.envelope.map(function(_,i){return '<div class="row"><label>'+ENVL[i]+'</label><div class="field" style="gap:6px"><input data-p="conf.envelope.'+i+'.0" aria-label="CG '+ENVL[i]+'" type="number" inputmode="decimal" step="any"><input data-p="conf.envelope.'+i+'.1" aria-label="Mass '+ENVL[i]+'" type="number" inputmode="decimal" step="any"></div></div>'}).join('');
 }
 function fill(){
@@ -469,16 +526,19 @@ function refreshSegs(){document.querySelectorAll('[data-set]').forEach(function(
 document.addEventListener('input',function(ev){var e=ev.target;if(!e.dataset||!e.dataset.p)return;
   if(e.dataset.t==='s')setp(e.dataset.p,e.value);
   else{var v=parseFloat(String(e.value).replace(',','.'));setp(e.dataset.p,isFinite(v)?v:0)}
+  // hand-set values only last until the loading they were chosen for changes
+  if(e.dataset.p==='flight.tail')state.flight.manualTail=true;else if(/^(flight|pilot)\./.test(e.dataset.p))autoAgain();
+  if(/^pilot\.(weight|supplies)$/.test(e.dataset.p))pilotToFlight();
   save();if(/\.name$/.test(e.dataset.p))refreshProfiles();render()});
 document.addEventListener('click',function(ev){var t=ev.target.closest&&ev.target.closest('button');if(!t||t.disabled)return;
-  if(t.dataset.set){var p=t.dataset.set,v=t.dataset.val;setp(p,/span$/.test(p)?v:+v);save();refreshSegs();render()}
+  if(t.dataset.set){var p=t.dataset.set,v=t.dataset.val;setp(p,/span$/.test(p)?v:+v);if(p==='flight.trimN')state.flight.manualTrim=true;else if(p==='flight.span')autoAgain();save();refreshSegs();render()}
   else if(t.dataset.tab){showTab(t.dataset.tab)}
-  else if(t.dataset.rec!=null){state.flight.tail=+t.dataset.rec;save();fill();render()}
   else if(t.dataset.prof){var x=t.dataset.prof.split(':');profAction(x[0],x[1],t)}});
 $('resetFlight').onclick=function(){state.flight=flightFrom(state,state.flight.span);save();fill();render()};
 function confirmTap(btn,fn){if(btn._t){clearTimeout(btn._t);btn._t=null;btn.textContent=btn._l;fn();return}
   btn._l=btn.textContent;btn.textContent='Tap again to confirm';btn._t=setTimeout(function(){btn._t=null;btn.textContent=btn._l},4000)}
 $('resetConfig').onclick=function(){confirmTap($('resetConfig'),function(){state.conf=defConf();save();fill();render();refreshProfiles();$('resetNote').textContent='Aircraft values restored from the report.'})};
+$('autoBtn').onclick=function(){autoAgain();save();render()};
 $('editBtn').onclick=function(){state.edit=!state.edit;applyEdit()};
 function applyEdit(){var on=state.edit,t=$('tab-config');
   t.querySelectorAll('[data-p],[data-set],.edit-only').forEach(function(e){e.disabled=!on});
@@ -508,7 +568,7 @@ function refreshProfiles(){
     sel.value=names.indexOf(cur)>=0?cur:(names[0]||'')});
   var fs=$('fPilotSel'),pn=Object.keys(state.lib.pilot);if(pn.indexOf(state.pilot.name)<0)pn.push(state.pilot.name);pn.sort();
   fs.innerHTML=pn.map(function(n){return '<option value="'+esc(n)+'">'+esc(n)+(state.lib.pilot[n]?'':' (unsaved)')+'</option>'}).join('');fs.value=state.pilot.name}
-function pilotToFlight(){state.flight.pilot=state.pilot.weight;state.flight.supplies=state.pilot.supplies}
+function pilotToFlight(){state.flight.pilot=state.pilot.weight;state.flight.supplies=state.pilot.supplies;autoAgain()}
 function loadProfile(k,name){var d=state.lib[k][name];if(!d)return false;
   if(k==='aircraft')state.conf=merge2(defConf(),d);else{state.pilot=merge2(defPilot(),d);pilotToFlight()}
   save();fill();render();refreshProfiles();return true}
@@ -539,11 +599,13 @@ function build(){
   var c=state.conf,fl=state.flight,sp=c.winglets[fl.span]?fl.span:'18',wg=c.weighing,tips=c.winglets[sp],sl=c.spanLimits[sp],em=WB.emptyFor(wg,tips),w={label:tips.label};
   var cfg={emptyMass:em.mass,emptyCG:em.cg,mtom:sl.mtom,emptyCGRange:[sl.cgMin,sl.cgMax],
     nonLiftEmpty:wg.fuselage+wg.jet+wg.hlw,gntMax:c.limits.gntMax,pilotMin:c.limits.pilotMin,pilotMax:c.limits.pilotMax,
-    trimWeightMass:c.trim.mass,trimWeightEquiv:c.trim.equiv,trimWeightMax:c.trim.max,optCG:c.optCG,optZone:c.optZone,density:c.density,arms:c.arms,envelope:c.envelope};
-  var n=Math.max(0,Math.min(c.trim.max,Math.round(num(fl.trimN))));
+    trimWeightMass:c.trim.mass,trimWeightEquiv:c.trim.equiv,trimWeightMax:c.trim.max,tailRatio:c.tailRatio,tailMax:c.tailMax,optCG:c.optCG,optZone:c.optZone,density:c.density,arms:c.arms,envelope:c.envelope};
   var cockpit=num(fl.pilot)+num(state.pilot.parachute)+num(fl.supplies);
+  var auto=WB.autoLoad(cfg,{cockpit:cockpit,wing:fl.wing,fuel:fl.fuel,
+    trimN:fl.manualTrim?Math.max(0,Math.min(c.trim.max,Math.round(num(fl.trimN)))):null,tail:fl.manualTail?num(fl.tail):null});
+  var n=auto.trimN;fl.trimN=n;fl.tail=auto.tail;
   var loads={pilot:cockpit,tail:fl.tail,fuel:fl.fuel,wing:fl.wing,nose:n*c.trim.mass,trimN:n};
-  return {cfg:cfg,loads:loads,cockpit:cockpit,n:n,w:w,area:num(sl.area)}}
+  return {cfg:cfg,loads:loads,cockpit:cockpit,n:n,w:w,area:num(sl.area),auto:auto}}
 
 var NAMES={empty:'Empty mass',pilot:'Cockpit',tail:'Tail water',fuel:'Fuel',wing:'Wing water',nose:'Trim weights'};
 
@@ -583,13 +645,23 @@ function configChecks(){
     el.textContent='Empty mass '+f(e.mass,2)+' kg · G1 '+f(e.g1,2)+' kg · CG '+f(e.cg,2)+' mm'+(ok?' ✓ matches report ('+f(r.mass,2)+' kg / '+f(r.cg,2)+' mm)':' ⚠ differs from report ('+f(r.mass,2)+' kg / '+f(r.cg,2)+' mm)')});
   $('wChk').textContent='Max payload (non-lifting limit): '+f(c.limits.gntMax-(wg.fuselage+wg.jet+wg.hlw),2)+' kg'}
 
+function setupCard(b){
+  var a=b.auto,c=state.conf,fl=state.flight,manual=fl.manualTrim||fl.manualTail,why=[];
+  $('outTrim').textContent=b.n;$('outTail').textContent=f(fl.tail,1);$('manualTag').hidden=!manual;$('autoBtn').disabled=!manual;
+  why.push(b.n?b.n+' × '+c.trim.mass+' kg in the nose, counts as '+b.n*c.trim.equiv+' kg of pilot.':'No trim weights.');
+  if(!fl.manualTail){why.push('Tail water: '+f(a.rec.water,1)+' L for wing water + '+f(a.rec.fuel,1)+' L for fuel'+(a.pilotWater>0?' + '+f(a.pilotWater,1)+' L for pilot weight':'')+'.');
+    if(a.reduced)why.push('Reduced to '+f(a.tail,1)+' L to stay '+(a.reduced==='gnt'?'within the non-lifting parts mass limit.':'inside the aft limit with fuel empty.'));
+    if(a.capped)why.push('Tail tank is full.');
+    if(a.pilotWater>0)why.push('Dumping the wings also dumps this water.')}
+  if(isFinite(a.pct)&&Math.abs(a.pct-c.optCG)>c.optZone)why.push('CG '+f(a.pct,0)+' % is outside the optimal zone ('+c.optCG+' ± '+c.optZone+' %).');
+  $('autoWhy').innerHTML=why.map(function(t){return '<div>'+esc(t)+'</div>'}).join('')}
 function render(){
   var b=build(),cfg=b.cfg,loads=b.loads,fl=state.flight,c=state.conf;
   $('hdr').textContent=c.aircraft.reg+' · W/N '+c.aircraft.wn+' · '+b.w.label;
-  $('trimLbl').textContent='each '+c.trim.mass+' kg replaces '+c.trim.equiv+' kg missing pilot mass (max '+c.trim.max+')';
-  $('trimInfo').textContent=b.n?b.n+' × '+c.trim.mass+' = '+f(b.n*c.trim.mass,2)+' kg, equals '+b.n*c.trim.equiv+' kg pilot mass':'No trim weights fitted';
-  $('fTrim').innerHTML=segBtns('flight.trimN',TRIMS.filter(function(t){return t[0]<=c.trim.max}));$('dTrim').innerHTML=segBtns('conf.defaults.trimN',TRIMS.filter(function(t){return t[0]<=c.trim.max}));refreshSegs();
-  $('cockpitNote').textContent='Cockpit load = pilot '+f(fl.pilot)+' + parachute '+f(state.pilot.parachute)+' + supplies '+f(fl.supplies)+' = '+f(b.cockpit)+' kg';
+  $('fTrim').innerHTML=segBtns('flight.trimN',TRIMS.filter(function(t){return t[0]<=c.trim.max}));refreshSegs();
+  var ti=$('i_flight_tail');if(document.activeElement!==ti)ti.value=fl.tail;
+  $('pilotSum').textContent=f(fl.pilot,0)+' kg + '+f(state.pilot.parachute,0)+' kg parachute + '+f(fl.supplies,0)+' kg supplies = '+f(b.cockpit,0)+' kg cockpit load';
+  setupCard(b);
   var scs=WB.scenarios(cfg,loads),to=scs[0],r=to.res,e=to.eval;
   var checks=WB.limitChecks(cfg,loads),badChecks=checks.filter(function(x){return !x.ok});
   var allOk=scs.every(function(s){return s.eval.ok})&&!badChecks.length;
@@ -614,16 +686,14 @@ function render(){
   $('chart').innerHTML=chart(cfg,scs);
   $('lims').innerHTML=checks.map(function(x){return '<tr><td>'+x.label+'</td><td>'+x.text+'</td><td>'+pill(x.ok)+'</td></tr>'}).join('')+
     '<tr><td>Max take-off mass</td><td>'+f(r.mass)+' kg (max '+cfg.mtom+')</td><td>'+pill(r.mass<=cfg.mtom+1e-9)+'</td></tr>';
+  var nl=checks.filter(function(x){return !x.ok}).length+(r.mass<=cfg.mtom+1e-9?0:1),ns=bad.length;
+  $('sumLims').innerHTML=nl?'<span class="pill bad">'+nl+' OUT</span>':'<span class="pill ok">OK</span>';
+  $('sumScen').innerHTML=ns?'<span class="pill bad">'+ns+' OUT</span>':'<span class="pill ok">OK</span>';
   $('scen').innerHTML='<tr><th>Scenario</th><th>kg</th><th>CG mm</th><th>Aft margin</th><th></th></tr>'+scs.map(function(s){
     return '<tr><td>'+s.label+'</td><td>'+f(s.res.mass)+'</td><td>'+f(s.res.cg)+'</td><td>'+(s.eval.aftMargin==null?'–':f(s.eval.aftMargin))+'</td><td>'+pill(s.eval.ok,s.eval.msg)+'</td></tr>'}).join('');
   $('mom').innerHTML='<tr><th>Item</th><th>kg</th><th>Arm mm</th><th>Moment kg·mm</th></tr>'+r.rows.map(function(x){return '<tr><td>'+NAMES[x.key]+'</td><td>'+f(x.mass,2)+'</td><td>'+f(x.arm,0)+'</td><td>'+f(x.moment,0)+'</td></tr>'}).join('')+
     '<tr><td><b>Total</b></td><td><b>'+f(r.mass,2)+'</b></td><td><b>'+f(r.cg,2)+'</b></td><td><b>'+f(r.moment,0)+'</b></td></tr>';
 
-  // recommended tail water (suggestion only; the pilot enters the actual amount)
-  var tr=WB.tailRecommendation(fl.wing,fl.fuel,c.density,c.tailRatio),rt=Math.round(tr.total*10)/10,dt=num(fl.tail)-rt;
-  $('tailRec').innerHTML='<div>Recommended tail water: <b>'+f(tr.total,1)+' L</b></div><div class="muted">'+f(tr.water,2)+' L for wing water ('+f(fl.wing,0)+' L ÷ '+c.tailRatio+') + '+f(tr.fuel,2)+' L fuel offset ('+f(fl.fuel,0)+' L × '+c.density+' kg/l ÷ '+c.tailRatio+')</div>'+
-    '<div class="muted">'+(Math.abs(dt)<0.05?'Entered amount matches.':'Entered '+f(fl.tail,1)+' L ('+(dt>0?'+':'')+f(dt,1)+' L vs recommended).')+'</div>'+
-    (Math.abs(dt)<0.05?'':'<button data-rec="'+rt+'">Use '+f(rt,1)+' L</button>');
   // optimiser
   var pr=WB.pilotRange(cfg,loads),extra=num(state.pilot.parachute)+num(fl.supplies);
   $('opt').innerHTML='<p class="tip">Allowed pilot weight (parachute and supplies as set, all limits &amp; scenarios): '+(pr?'<b>'+f(Math.max(0,pr[0]-extra),1)+' – '+f(Math.max(0,pr[1]-extra),1)+' kg</b>':'<b>none</b> — adjust ballast')+'</p>';
@@ -640,13 +710,10 @@ function render(){
     out+='<p class="muted">Each figure is a single-ballast solution; the other loads stay as entered. Re-check the in-flight scenarios after changing ballast.</p>';
   }
   $('optOut').innerHTML=out;
-  $('mini').innerHTML=pill(allOk&&true)+'<span><b>'+f(r.mass)+'</b> kg</span><span><b>'+(b.area>0?f(r.mass/b.area):'–')+'</b> kg/m²</span><span>CG <b>'+f(r.cg,0)+'</b> mm'+(isFinite(pct)?' · <b>'+f(pct,0)+'</b> %':'')+'</span>';
   configChecks();applyEdit();
 }
 
-function setTabH(){document.documentElement.style.setProperty('--tabh',document.querySelector('.tabs').offsetHeight+'px')}
-window.addEventListener('resize',setTabH);
-buildStatic();bindFiles();refreshProfiles();fill();showTab(state.tab);render();applyEdit();setTabH();
+buildStatic();bindFiles();refreshProfiles();fill();showTab(state.tab);render();applyEdit();
 if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)navigator.serviceWorker.register('sw.js').catch(function(){});
 })();
 </script>
