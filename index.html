@@ -76,7 +76,11 @@ button:disabled{opacity:.45}
 .step{padding:12px 0;border-top:1px solid var(--line)}.step:first-child{border-top:0;padding-top:0}.step:last-child{padding-bottom:0}
 .step h2{margin:0 0 8px}
 .water{display:flex;justify-content:space-between;align-items:baseline}.water b{font-size:24px;font-variant-numeric:tabular-nums}
-#wingSlider{width:100%;height:44px;margin:0;accent-color:var(--accent)}
+#wingSlider{width:100%;height:44px;margin:0;accent-color:var(--accent);display:block}
+.water b small{font-size:15px;font-weight:600;color:var(--mute);margin-left:8px}
+.track{position:relative;padding-bottom:14px}
+.track .mark{position:absolute;top:8px;width:3px;height:28px;margin-left:-1.5px;border-radius:2px;background:var(--bad);pointer-events:none}
+.track .mark span{position:absolute;top:27px;left:50%;transform:translateX(-50%);font-size:11px;color:var(--bad);white-space:nowrap}
 .step .row{border-top:0;padding:2px 0}
 details.sub{margin-top:8px}details[open]>summary{margin-bottom:8px}
 .setup{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px}
@@ -442,12 +446,14 @@ details.sub{margin-top:8px}details[open]>summary{margin-bottom:8px}
     return l;
   }
 
-  // Slider positions: 0, 40, then every 10 L, ending on the maximum.
+  // Slider positions: 0, 40, then every 10 L up to the allowed maximum, and always at least up to 60 L
+  // even where that exceeds it. The allowed maximum is a position of its own.
   function waterSteps(max) {
-    var s = [0];
-    for (var l = 40; l < max; l += 10) s.push(l);
-    if (max > 0) s.push(max);
-    return s;
+    var s = [0], top = Math.max(max, 60);
+    for (var l = 40; l < top; l += 10) s.push(l);
+    s.push(top);
+    if (s.indexOf(max) < 0) s.push(max);
+    return s.sort(function (a, b) { return a - b; });
   }
 
   var api = { maxWing: maxWing, waterSteps: waterSteps, autoLoad: autoLoad, cgPercent: cgPercent, tailRecommendation: tailRecommendation, emptyFor: emptyFor, DEFAULTS: DEFAULTS, GLIDER: GLIDER, limitChecks: limitChecks, LOAD_KEYS: LOAD_KEYS, compute: compute, inside: inside, evaluate: evaluate,
@@ -518,8 +524,8 @@ function spanLimHtml(){return ['15','18'].map(function(k){var p='conf.spanLimits
 
 function buildStatic(){
   $('fSpan').innerHTML=segBtns('flight.span',SPANS);
-  $('fWater').innerHTML='<div class="water"><b id="wingVal"></b><span class="muted" id="wingMaxTxt"></span></div><input type="range" id="wingSlider" min="0" step="1" aria-label="Wing water ballast, litres"><div class="muted" id="wingNote"></div>';
-  $('wingSlider').oninput=function(){var i=+this.value,fl=state.flight;fl.wing=waterSteps[i];fl.wingMax=i>0&&i===waterSteps.length-1;autoAgain();save();render()};
+  $('fWater').innerHTML='<div class="water"><b id="wingVal"></b><span class="muted" id="wingMaxTxt"></span></div><div class="track"><input type="range" id="wingSlider" min="0" step="1" aria-label="Wing water ballast, litres"><div class="mark" id="wingMark"><span>max</span></div></div><div class="muted" id="wingNote"></div>';
+  $('wingSlider').oninput=function(){var i=+this.value,fl=state.flight;fl.wing=waterSteps[i];fl.wingMax=i>0&&fl.wing===waterMax;autoAgain();save();render()};
   $('fFuel').innerHTML=fld('flight.fuel','Diesel','litres','L');
   $('fPilotF').innerHTML=fld('flight.pilot','Pilot weight','without parachute','kg')+fld('flight.supplies','Personal supplies','water, food, camera …','kg');
   $('fTail').innerHTML=fld('flight.tail','Tail trim water','litres','L');
@@ -618,7 +624,7 @@ function profAction(k,act,btn){var sel=$('sel_'+k),l=live(k);
 function bindFiles(){['aircraft','pilot'].forEach(function(k){$('file_'+k).onchange=function(){var fi=$('file_'+k).files[0];if(!fi)return;var r=new FileReader();r.onload=function(){applyImport(k,String(r.result))};r.readAsText(fi);$('file_'+k).value=''}})}
 
 /* ---------- model ---------- */
-var waterSteps=[0];
+var waterSteps=[0],waterMax=0;
 function build(){
   var c=state.conf,fl=state.flight,sp=c.winglets[fl.span]?fl.span:'18',wg=c.weighing,tips=c.winglets[sp],sl=c.spanLimits[sp],em=WB.emptyFor(wg,tips),w={label:tips.label};
   var cfg={emptyMass:em.mass,emptyCG:em.cg,mtom:sl.mtom,emptyCGRange:[sl.cgMin,sl.cgMax],
@@ -628,7 +634,7 @@ function build(){
   var inp={cockpit:cockpit,fuel:fl.fuel,
     trimN:fl.manualTrim?Math.max(0,Math.min(c.trim.max,Math.round(num(fl.trimN)))):null,tail:fl.manualTail?num(fl.tail):null};
   // fl.wing is what the pilot asked for; the load uses the nearest slider step that max take-off mass allows
-  var max=WB.maxWing(cfg,inp),steps=waterSteps=WB.waterSteps(max);
+  var max=waterMax=WB.maxWing(cfg,inp),steps=waterSteps=WB.waterSteps(max);
   var wing=fl.wingMax?max:steps.filter(function(l){return l<=num(fl.wing)}).pop();
   inp.wing=wing;
   var auto=WB.autoLoad(cfg,inp);
@@ -691,9 +697,12 @@ function render(){
   var ti=$('i_flight_tail');if(document.activeElement!==ti)ti.value=fl.tail;
   $('pilotSum').textContent=f(fl.pilot,0)+' kg + '+f(state.pilot.parachute,0)+' kg parachute + '+f(fl.supplies,0)+' kg supplies = '+f(b.cockpit,0)+' kg cockpit load';
   setupCard(b);
-  var sld=$('wingSlider'),w=b.loads.wing;sld.max=waterSteps.length-1;sld.value=waterSteps.indexOf(w);sld.disabled=!b.max;
-  $('wingVal').textContent=f(w,0)+' L';$('wingMaxTxt').textContent='max '+b.max+' L ('+f(b.cfg.mtom,0)+' kg)';
-  $('wingNote').textContent=!b.max?'No water possible within max take-off mass.':!fl.wingMax&&num(fl.wing)>b.max?'Limited by max take-off mass (you had '+f(num(fl.wing),0)+' L).':'';
+  var sld=$('wingSlider'),w=b.loads.wing;sld.max=waterSteps.length-1;sld.value=waterSteps.indexOf(w);
+  // the thumb centre travels from half a thumb in from each end, so the mark does the same
+  var at=waterSteps.indexOf(b.max)/(waterSteps.length-1);$('wingMark').style.left='calc('+at*100+'% + '+((0.5-at)*16).toFixed(1)+'px)';
+  $('wingVal').innerHTML=f(w,0)+' L<small>'+f(WB.compute(b.cfg,b.loads).mass/b.area,1)+' kg/m²</small>';$('wingMaxTxt').textContent='max '+b.max+' L ('+f(b.cfg.mtom,0)+' kg)';
+  $('wingNote').className=w>b.max?'warn':'muted';
+  $('wingNote').textContent=w>b.max?'Over max take-off mass: at most '+b.max+' L with this load.':'';
   var scs=WB.scenarios(cfg,loads),to=scs[0],r=to.res,e=to.eval;
   var checks=WB.limitChecks(cfg,loads),badChecks=checks.filter(function(x){return !x.ok});
   var allOk=scs.every(function(s){return s.eval.ok})&&!badChecks.length;
