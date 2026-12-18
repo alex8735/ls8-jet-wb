@@ -23,14 +23,12 @@ header h1{font-size:18px;margin:0}header small{opacity:.8;font-size:12px}
 .tabs button.on{color:var(--accent);border-bottom-color:var(--accent)}
 main{max-width:640px;margin:0 auto;padding:12px 16px 40px}
 .tab[hidden]{display:none}
-#manToc button{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;background:none;padding:10px 0;font-weight:700}
-#manToc button.l3{padding-left:14px;font-weight:400}#manToc button.l4{padding-left:28px;font-weight:400;color:var(--mute)}
-#manBody{overflow-wrap:anywhere;line-height:1.45}#manBody h1,#manBody h2,#manBody h3,#manBody h4{scroll-margin-top:calc(60px + env(safe-area-inset-top));margin:18px 0 8px;text-transform:none;letter-spacing:0;color:var(--ink)}
-#manBody h1{font-size:19px}#manBody h2{font-size:18px}#manBody h3{font-size:16px}#manBody h4{font-size:14px}
-#manBody blockquote{margin:8px 0;padding:6px 10px;border-left:4px solid var(--warn);background:var(--env);border-radius:0 8px 8px 0}
-#manBody .scroll{overflow-x:auto}#manBody table{overflow-wrap:normal;font-size:12px}#manBody td,#manBody th{border:1px solid var(--line);padding:4px 6px;text-align:left;vertical-align:top;white-space:normal}
-#manBody ul,#manBody ol{padding-left:22px}#manBody hr{border:0;border-top:1px solid var(--line)}
-#manTop{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:6;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.checks summary{display:flex;justify-content:space-between;gap:8px}.checks summary span{color:var(--mute);font-variant-numeric:tabular-nums}
+.checks summary span.done{color:var(--ok)}
+.checks label.item{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-top:1px solid var(--line);line-height:1.35}
+.checks input{width:24px;height:24px;flex:none;margin:0;accent-color:var(--ok)}
+.checks input:checked+span{color:var(--mute);text-decoration:line-through}
+.checks .warn{margin:8px 0}.checks h3{font-size:13px;margin:12px 0 4px;color:var(--mute)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 12px}
 h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:0 0 10px}
 h3{font-size:14px;margin:14px 0 2px;color:var(--ink)}
@@ -104,7 +102,7 @@ details.sub{margin-top:8px}details[open]>summary{margin-bottom:8px}
 .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 </style>
 <header><h1>LS8 Jet · Weight &amp; Balance</h1><small id="hdr"></small></header>
-<nav class="tabs" role="tablist"><button id="tabFlight" data-tab="flight" role="tab">Flight</button><button id="tabConfig" data-tab="config" role="tab">Configuration</button><button id="tabManual" data-tab="manual" role="tab">Manual</button></nav>
+<nav class="tabs" role="tablist"><button id="tabFlight" data-tab="flight" role="tab">Flight</button><button id="tabConfig" data-tab="config" role="tab">Configuration</button><button id="tabChecks" data-tab="checks" role="tab">Checklists</button></nav>
 <main>
 
 <!-- ============ FLIGHT PREPARATION ============ -->
@@ -215,19 +213,9 @@ details.sub{margin-top:8px}details[open]>summary{margin-bottom:8px}
     <p class="muted" id="resetNote"></p>
   </section>
 </div>
-<div class="tab" id="tab-manual" hidden>
-  <section class="card" id="manEmpty">
-    <h2>Jet manual supplement</h2>
-    <p class="muted">The manual is not part of this app. Load your own copy (.md file) once; it stays on this device and works offline.</p>
-    <div class="btns"><button data-load>Load manual file</button></div>
-  </section>
-  <details class="card" id="manTocCard" open><summary>Contents</summary><div id="manToc"></div></details>
-  <section class="card" id="manCard"><div id="manBody"></div>
-    <p class="muted">Convenience copy only; the official manual applies.</p>
-    <div class="btns"><button data-load>Replace file</button><button id="manRemove">Remove from this device</button></div></section>
-  <button id="manTop">Contents ↑</button>
-  <input type="file" id="manFile" hidden>
-  <p class="warn" id="manErr"></p>
+<div class="tab" id="tab-checks" hidden>
+  <div class="checks" id="checkLists"></div>
+  <p class="muted">Short summaries of routine jet procedures, with page numbers of the flight manual supplement MD20-AFM-00-001 Issue 01. The official manual applies. Ticks clear after one hour without a new tick.</p>
 </div>
 </main>
 <script>
@@ -515,7 +503,7 @@ function merge(dst,src){
 function load(){
   var s={tab:'flight',edit:false,conf:defConf(),pilot:defPilot(),flight:null,target:390,lib:{aircraft:{},pilot:{}}};
   try{var j=JSON.parse(localStorage.getItem(KEY)||'null');
-    if(j){merge(s.conf,j.conf);if(!j.ver&&j.conf&&j.conf.optCG===50)s.conf.optCG=70;merge(s.pilot,j.pilot);if(j.tab==='config'||j.tab==='manual')s.tab=j.tab;if(isFinite(j.target))s.target=j.target;
+    if(j){merge(s.conf,j.conf);if(!j.ver&&j.conf&&j.conf.optCG===50)s.conf.optCG=70;merge(s.pilot,j.pilot);if(j.tab==='config'||j.tab==='checks')s.tab=j.tab;if(isFinite(j.target))s.target=j.target;
       ['aircraft','pilot'].forEach(function(k){var l=(j.lib||{})[k]||{};Object.keys(l).forEach(function(n){if(l[n]&&typeof l[n]==='object')s.lib[k][n]=l[n]})});
       s.flight=flightFrom(s);if(j.flight)merge(s.flight,j.flight);
       if((j.ver||0)<3){var dp=defPilot(),dc=defConf();s.pilot.weight=dp.weight;s.pilot.parachute=dp.parachute;s.pilot.supplies=dp.supplies;Object.assign(s.conf.defaults,dc.defaults);s.conf.optCG=70;s.flight=flightFrom(s,'15')}}}catch(e){}
@@ -597,7 +585,7 @@ function applyEdit(){var on=state.edit,t=$('tab-config');
   $('editState').textContent=on?'Editing':'Read-only';
   $('editHint').textContent=on?'Changes apply immediately. Tap Done when finished.':'Tap Edit to change aircraft or pilot values.'}
 function showTab(t){if(t!=='config'&&state.edit){state.edit=false;applyEdit()}
-  state.tab=t;$('tab-flight').hidden=t!=='flight';$('tab-config').hidden=t!=='config';$('tab-manual').hidden=t!=='manual';$('tabManual').classList.toggle('on',t==='manual');$('tabManual').setAttribute('aria-selected',t==='manual');
+  state.tab=t;$('tab-flight').hidden=t!=='flight';$('tab-config').hidden=t!=='config';$('tab-checks').hidden=t!=='checks';$('tabChecks').classList.toggle('on',t==='checks');$('tabChecks').setAttribute('aria-selected',t==='checks');
   $('tabFlight').classList.toggle('on',t==='flight');$('tabConfig').classList.toggle('on',t==='config');
   $('tabFlight').setAttribute('aria-selected',t==='flight');$('tabConfig').setAttribute('aria-selected',t==='config');save();window.scrollTo(0,0)}
 
@@ -778,44 +766,48 @@ function render(){
   configChecks();applyEdit();
 }
 
-// ---- manual: a local Markdown file, kept only on this device
-var MANKEY='ls8wb.manual';
-function mdInline(t){return esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*([^*\n]+)\*/g,'<i>$1</i>')}
-function mdRender(src){
-  var lines=src.split(/\r?\n/),out='',toc=[],i=0,m;
-  function cells(l){return l.trim().replace(/^\||\|$/g,'').split('|').map(function(c){return c.trim()})}
-  var item=/^\s*([-*]|\d+\.)\s+/,special=/^\s*(#{1,4}\s|\||>|---+\s*$|([-*]|\d+\.)\s)/;
-  while(i<lines.length){var l=lines[i];
-    if(!l.trim()){i++;continue}
-    if(m=l.match(/^(#{1,4})\s+(.*)/)){var n=m[1].length,id='man'+toc.length;if(n>1)toc.push({n:n,id:id,t:m[2].replace(/\*/g,'')});out+='<h'+n+(n>1?' id="'+id+'"':'')+'>'+mdInline(m[2])+'</h'+n+'>';i++}
-    else if(/^\s*---+\s*$/.test(l)){out+='<hr>';i++}
-    else if(/^\s*\|/.test(l)){var rows=[];while(i<lines.length&&/^\s*\|/.test(lines[i]))rows.push(cells(lines[i++]));
-      out+='<div class="scroll"><table>'+rows.map(function(r,k){if(r.every(function(c){return /^:?-+:?$/.test(c)}))return '';var h=k===0;if(h&&!r.join(''))return '';return '<tr>'+r.map(function(c){return (h?'<th>':'<td>')+mdInline(c)+(h?'</th>':'</td>')}).join('')+'</tr>'}).join('')+'</table></div>'}
-    else if(/^\s*>/.test(l)){var q=[];while(i<lines.length&&/^\s*>/.test(lines[i]))q.push(mdInline(lines[i++].replace(/^\s*>\s?/,'')));out+='<blockquote>'+q.join('<br>')+'</blockquote>'}
-    else if(item.test(l)){var ol=/^\s*\d/.test(l),tag=ol?'ol':'ul';out+='<'+tag+'>';
-      while(i<lines.length&&item.test(lines[i])&&/^\s*\d/.test(lines[i])===ol){var num_=parseInt(lines[i].trim(),10);out+='<li'+(ol?' value="'+num_+'"':'')+'>'+mdInline(lines[i].replace(item,''))+'</li>';i++}
-      out+='</'+tag+'>'}
-    else{var p=[mdInline(l)];i++;while(i<lines.length&&lines[i].trim()&&!special.test(lines[i]))p.push(mdInline(lines[i++]));out+='<p>'+p.join('<br>')+'</p>'}
-  }
-  return {html:out,toc:toc}}
-function showManual(src){
-  var d=src?mdRender(src):null;
-  $('manEmpty').hidden=!!d;$('manTocCard').hidden=$('manCard').hidden=$('manTop').hidden=!d;
-  $('manBody').innerHTML=d?d.html:'';
-  $('manToc').innerHTML=d?d.toc.map(function(h){return '<button class="l'+h.n+'" data-go="'+h.id+'">'+esc(h.t)+'</button>'}).join(''):''}
-$('tab-manual').addEventListener('click',function(ev){var t=ev.target.closest('button');if(!t)return;
-  if(t.hasAttribute('data-load'))$('manFile').click();
-  else if(t.dataset.go)$(t.dataset.go).scrollIntoView();
-  else if(t.id==='manTop'){$('manTocCard').open=true;$('manTocCard').scrollIntoView()}
-  else if(t.id==='manRemove')confirmTap(t,function(){localStorage.removeItem(MANKEY);showManual(null)})});
-$('manFile').onchange=function(){var file=this.files[0],inp=this;if(!file)return;var rd=new FileReader();
-  rd.onload=function(){var txt=String(rd.result);$('manErr').textContent='';
-    if(!/^#{1,4}\s/m.test(txt)){$('manErr').textContent='That file has no Markdown headings, so it was not loaded.';return}
-    try{localStorage.setItem(MANKEY,txt)}catch(e){$('manErr').textContent='Shown for now, but this browser could not save it.'}
-    showManual(txt);window.scrollTo(0,0)};
-  rd.readAsText(file);inp.value=''};
-var saved=null;try{saved=localStorage.getItem(MANKEY)}catch(e){}
-showManual(saved);
+// ---- routine jet checklists. A string is a tickable step; {h} a sub-heading; {w} a caution.
+var CHECKS=[
+ {id:'daily',t:'Daily inspection',p:'4.3–4.4, p. 4-2',i:[
+  {w:'If the jet system is not serviceable, disconnect its power supply. The aircraft may still fly as a glider.'},
+  {h:'Engine bay'},'Extend the engine in maintenance mode','Batteries correctly connected','Wiring plugs on front of engine box secured','Fuel tubing on left side secured','No loose items in engine box','No fuel leaks or fuel build-up in box','Exit maintenance mode; extend and retract the engine',
+  {h:'Fuel'},'Drain at bottom of engine box clear','No sign of leaks from fuel drain','Drain a little fuel at strainer behind main wheel: no water or dirt','Fuel quantity checked',
+  {h:'Operation'},'EGT on display matches outside temperature',{w:'Turn the compressor by hand only with a cold engine: in extended mode it can spool up by itself.'},'Spin compressor: RPM shows on display','Optional ground start, if the airfield is suitable','If started: shut down, let cool, retract']},
+ {id:'fill',t:'Refuelling',p:'4.13.3, p. 4-20',i:[
+  {w:'Diesel EN590 with 2 % (1:50) two-stroke oil (API TA/TB/TC or JASO FC). 30 L total, 15 L per side. Use only MD07-SPT-008. Never refuel unobserved.'},
+  'Aircraft rigged; wingtip of the tank to be filled on the ground','Connect that tank’s quick connector to the refuelling system','Connect device to a 12 V supply','Remove sealing plug to vent the canister','Note canister level (leave room for returned fuel)','Press red button: system on','Press red button again: filling starts','Wait for automatic stop (part fill: stop with red or black button)','Note canister level; calculate quantity filled','Disconnect; fill the other tank with the same amount',
+  {w:'Both tanks must hold the same amount. If in doubt, defuel completely and start again.'},
+  'Enter the quantity in the engine display (Fuel → Set Fuel qty.)','Check it matches the main screen']},
+ {id:'drain',t:'De-fuelling',p:'4.13.4, p. 4-24',i:[
+  {w:'Canister must be large enough. Never leave unattended.'},
+  'Aircraft rigged; wingtip of the tank to be emptied points up','Connect that tank’s quick connector to the refuelling system','Connect device to a 12 V supply','Remove sealing plug to vent the canister','Press red button: system on','Press black button: de-fuelling starts (black or red stops)','Disconnect; repeat for the other tank',
+  {w:'Do not trailer the aircraft with filled tanks. For storage over 6 months, drain completely. After a complete drain, prime with a ground start before flying. Alternative: drain plug at rear of wheel box.'}]},
+ {id:'start',t:'Engine start in flight',p:'4.12.1, p. 4-15',i:[
+  {w:'First make sure you have the height to reach a landable field.'},
+  'Landable field within reach','Jet Master ON','EDU Main ON','Airspeed 100–120 km/h','Jet Control to RUN (about 40 s to idle)','RPM and EGT stable at idle, 30 000 RPM','Advance thrust slowly',
+  {w:'No start: cycle Jet Control RUN → EXT → RUN. Starts above 140 km/h are unlikely.'}]},
+ {id:'stop',t:'Engine stop in flight',p:'4.12.2, p. 4-17',i:[
+  'Thrust to IDLE','Airspeed 100–140 km/h','Let temperatures stabilise at least 30 s','Jet Control to RET','Cool-down done and engine fully retracted','EDU Main OFF','Jet Master OFF',
+  {w:'Red temperature warning while retracted (above 55 °C): extend again to cool. Above 450 °C extend immediately: possible engine bay fire.'}]}
+];
+var CHKKEY='ls8wb.checks',CHKTTL=3600000,ticks={};
+try{ticks=JSON.parse(localStorage.getItem(CHKKEY))||{};localStorage.removeItem('ls8wb.manual')}catch(e){}
+function saveTicks(){try{localStorage.setItem(CHKKEY,JSON.stringify(ticks))}catch(e){}}
+function refreshTicks(){CHECKS.forEach(function(c){
+  var d=ticks[c.id];if(d&&!(Date.now()-d.at<CHKTTL)){delete ticks[c.id];d=null}
+  var box=$('chk_'+c.id),all=box.querySelectorAll('input'),n=0;
+  all.forEach(function(e,k){e.checked=!!(d&&d.on.indexOf(k)>=0);if(e.checked)n++});
+  var sum=box.querySelector('summary span');sum.textContent=n+'/'+all.length;sum.className=n===all.length?'done':''})}
+$('checkLists').innerHTML=CHECKS.map(function(c){return '<details class="card" id="chk_'+c.id+'"><summary>'+c.t+' <span></span></summary><div class="muted">Manual '+c.p+'</div>'+
+  c.i.map(function(x){return typeof x==='string'?'<label class="item"><input type="checkbox"><span>'+esc(x)+'</span></label>':x.h?'<h3>'+x.h+'</h3>':'<p class="warn">'+esc(x.w)+'</p>'}).join('')+
+  '<div class="btns"><button data-clear="'+c.id+'">Clear ticks</button></div></details>'}).join('');
+$('checkLists').addEventListener('change',function(ev){var box=ev.target.closest('details'),on=[];
+  box.querySelectorAll('input').forEach(function(e,k){if(e.checked)on.push(k)});
+  ticks[box.id.slice(4)]={on:on,at:Date.now()};saveTicks();refreshTicks()});
+$('checkLists').addEventListener('click',function(ev){var t=ev.target.closest('button');if(!t)return;delete ticks[t.dataset.clear];saveTicks();refreshTicks()});
+document.addEventListener('visibilitychange',function(){if(!document.hidden)refreshTicks()});
+$('tabChecks').addEventListener('click',refreshTicks);
+refreshTicks();
 buildStatic();bindFiles();refreshProfiles();fill();showTab(state.tab);render();applyEdit();
 if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)navigator.serviceWorker.register('sw.js').catch(function(){});
 })();
