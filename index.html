@@ -74,8 +74,9 @@ button:disabled{opacity:.45}
 .lgdot{flex:none;width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-weight:700;font-size:11px;border:2px solid;background:var(--card);color:var(--ink)}
 .lgdot.ok{border-color:var(--ok)}.lgdot.bad{border-color:var(--bad)}.lgdot.fill.ok{background:var(--ok);color:var(--card)}.lgdot.fill.bad{background:var(--bad);color:var(--card)}
 .step{padding:12px 0;border-top:1px solid var(--line)}.step:first-child{border-top:0;padding-top:0}.step:last-child{padding-bottom:0}
-.step h2{display:flex;align-items:center;gap:8px;margin:0 0 8px}
-.step h2 i{font-style:normal;width:20px;height:20px;border-radius:50%;background:var(--accent);color:var(--onaccent);display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+.step h2{margin:0 0 8px}
+.water{display:flex;justify-content:space-between;align-items:baseline}.water b{font-size:24px;font-variant-numeric:tabular-nums}
+#wingSlider{width:100%;height:44px;margin:0;accent-color:var(--accent)}
 .step .row{border-top:0;padding:2px 0}
 details.sub{margin-top:8px}details[open]>summary{margin-bottom:8px}
 .setup{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px}
@@ -98,14 +99,14 @@ details.sub{margin-top:8px}details[open]>summary{margin-bottom:8px}
 <div class="tab" id="tab-flight">
   <section class="card">
     <div class="step">
-      <h2><i>1</i>Pilot</h2>
+      <h2>Pilot</h2>
       <div class="field"><select id="fPilotSel" aria-label="Pilot"></select></div>
       <div class="muted" id="pilotSum"></div>
       <details class="sub"><summary>Change weights for today</summary><div id="fPilotF"></div></details>
     </div>
-    <div class="step"><h2><i>2</i>Wingspan</h2><div class="seg" id="fSpan"></div></div>
-    <div class="step"><h2><i>3</i>Water ballast</h2><div id="fWater"></div></div>
-    <div class="step"><h2><i>4</i>Fuel</h2><div id="fFuel"></div></div>
+    <div class="step"><h2>Wingspan</h2><div class="seg" id="fSpan"></div></div>
+    <div class="step"><h2>Water ballast</h2><div id="fWater"></div></div>
+    <div class="step"><h2>Fuel</h2><div id="fFuel"></div></div>
   </section>
 
   <div id="banner" class="banner"></div>
@@ -428,7 +429,28 @@ details.sub{margin-top:8px}details[open]>summary{margin-bottom:8px}
       capped: !manualTail && num(cfg.tailMax) > 0 && tail >= cap - 1e-9, pct: pct(n, tail) };
   }
 
-  var api = { autoLoad: autoLoad, cgPercent: cgPercent, tailRecommendation: tailRecommendation, emptyFor: emptyFor, DEFAULTS: DEFAULTS, GLIDER: GLIDER, limitChecks: limitChecks, LOAD_KEYS: LOAD_KEYS, compute: compute, inside: inside, evaluate: evaluate,
+  // Most wing water (whole litres) that keeps take-off within max take-off mass, with the trim weights
+  // and tail water that go with that amount.
+  function maxWing(cfg, inp) {
+    function mass(l) {
+      var i = { cockpit: inp.cockpit, wing: l, fuel: inp.fuel, trimN: inp.trimN, tail: inp.tail }, a = autoLoad(cfg, i);
+      return compute(cfg, { pilot: num(i.cockpit), tail: a.tail, fuel: num(i.fuel), wing: l, nose: a.trimN * num(cfg.trimWeightMass), trimN: a.trimN }).mass;
+    }
+    var bare = compute(cfg, { pilot: num(inp.cockpit), tail: 0, fuel: num(inp.fuel), wing: 0, nose: 0, trimN: 0 }).mass;
+    var l = Math.max(0, Math.floor(num(cfg.mtom) - bare));
+    while (l > 0 && mass(l) > num(cfg.mtom) + 1e-9) l--;
+    return l;
+  }
+
+  // Slider positions: 0, 40, then every 10 L, ending on the maximum.
+  function waterSteps(max) {
+    var s = [0];
+    for (var l = 40; l < max; l += 10) s.push(l);
+    if (max > 0) s.push(max);
+    return s;
+  }
+
+  var api = { maxWing: maxWing, waterSteps: waterSteps, autoLoad: autoLoad, cgPercent: cgPercent, tailRecommendation: tailRecommendation, emptyFor: emptyFor, DEFAULTS: DEFAULTS, GLIDER: GLIDER, limitChecks: limitChecks, LOAD_KEYS: LOAD_KEYS, compute: compute, inside: inside, evaluate: evaluate,
     cgLimitsAtMass: cgLimitsAtMass, massLimitsAtCG: massLimitsAtCG, scenarios: scenarios,
     ballastFor: ballastFor, pilotRange: pilotRange };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.WB = api;
@@ -450,7 +472,7 @@ function defConf(){return {
   name:G.aircraft.reg,density:D.density,tailRatio:25,tailMax:0,optCG:70,optZone:5,arms:clone(D.arms),envelope:clone(D.envelope),
   defaults:{fuel:30,wing:60}}}
 function defPilot(){return {name:'Pilot',weight:70,parachute:7,supplies:3}}
-function flightFrom(s,span){var d=s.conf.defaults;return {span:span||'15',pilot:s.pilot.weight,supplies:s.pilot.supplies,fuel:d.fuel,wing:d.wing,tail:0,trimN:0,manualTrim:false,manualTail:false}}
+function flightFrom(s,span){var d=s.conf.defaults;return {span:span||'15',pilot:s.pilot.weight,supplies:s.pilot.supplies,fuel:d.fuel,wing:d.wing,wingMax:false,tail:0,trimN:0,manualTrim:false,manualTail:false}}
 function autoAgain(){state.flight.manualTrim=false;state.flight.manualTail=false}
 function esc(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 function merge(dst,src){
@@ -496,7 +518,8 @@ function spanLimHtml(){return ['15','18'].map(function(k){var p='conf.spanLimits
 
 function buildStatic(){
   $('fSpan').innerHTML=segBtns('flight.span',SPANS);
-  $('fWater').innerHTML=fld('flight.wing','Wing water','litres','L');
+  $('fWater').innerHTML='<div class="water"><b id="wingVal"></b><span class="muted" id="wingMaxTxt"></span></div><input type="range" id="wingSlider" min="0" step="1" aria-label="Wing water ballast, litres"><div class="muted" id="wingNote"></div>';
+  $('wingSlider').oninput=function(){var i=+this.value,fl=state.flight;fl.wing=waterSteps[i];fl.wingMax=i>0&&i===waterSteps.length-1;autoAgain();save();render()};
   $('fFuel').innerHTML=fld('flight.fuel','Diesel','litres','L');
   $('fPilotF').innerHTML=fld('flight.pilot','Pilot weight','without parachute','kg')+fld('flight.supplies','Personal supplies','water, food, camera …','kg');
   $('fTail').innerHTML=fld('flight.tail','Tail trim water','litres','L');
@@ -595,17 +618,23 @@ function profAction(k,act,btn){var sel=$('sel_'+k),l=live(k);
 function bindFiles(){['aircraft','pilot'].forEach(function(k){$('file_'+k).onchange=function(){var fi=$('file_'+k).files[0];if(!fi)return;var r=new FileReader();r.onload=function(){applyImport(k,String(r.result))};r.readAsText(fi);$('file_'+k).value=''}})}
 
 /* ---------- model ---------- */
+var waterSteps=[0];
 function build(){
   var c=state.conf,fl=state.flight,sp=c.winglets[fl.span]?fl.span:'18',wg=c.weighing,tips=c.winglets[sp],sl=c.spanLimits[sp],em=WB.emptyFor(wg,tips),w={label:tips.label};
   var cfg={emptyMass:em.mass,emptyCG:em.cg,mtom:sl.mtom,emptyCGRange:[sl.cgMin,sl.cgMax],
     nonLiftEmpty:wg.fuselage+wg.jet+wg.hlw,gntMax:c.limits.gntMax,pilotMin:c.limits.pilotMin,pilotMax:c.limits.pilotMax,
     trimWeightMass:c.trim.mass,trimWeightEquiv:c.trim.equiv,trimWeightMax:c.trim.max,tailRatio:c.tailRatio,tailMax:c.tailMax,optCG:c.optCG,optZone:c.optZone,density:c.density,arms:c.arms,envelope:c.envelope};
   var cockpit=num(fl.pilot)+num(state.pilot.parachute)+num(fl.supplies);
-  var auto=WB.autoLoad(cfg,{cockpit:cockpit,wing:fl.wing,fuel:fl.fuel,
-    trimN:fl.manualTrim?Math.max(0,Math.min(c.trim.max,Math.round(num(fl.trimN)))):null,tail:fl.manualTail?num(fl.tail):null});
+  var inp={cockpit:cockpit,fuel:fl.fuel,
+    trimN:fl.manualTrim?Math.max(0,Math.min(c.trim.max,Math.round(num(fl.trimN)))):null,tail:fl.manualTail?num(fl.tail):null};
+  // fl.wing is what the pilot asked for; the load uses the nearest slider step that max take-off mass allows
+  var max=WB.maxWing(cfg,inp),steps=waterSteps=WB.waterSteps(max);
+  var wing=fl.wingMax?max:steps.filter(function(l){return l<=num(fl.wing)}).pop();
+  inp.wing=wing;
+  var auto=WB.autoLoad(cfg,inp);
   var n=auto.trimN;fl.trimN=n;fl.tail=auto.tail;
-  var loads={pilot:cockpit,tail:fl.tail,fuel:fl.fuel,wing:fl.wing,nose:n*c.trim.mass,trimN:n};
-  return {cfg:cfg,loads:loads,cockpit:cockpit,n:n,w:w,area:num(sl.area),auto:auto}}
+  var loads={pilot:cockpit,tail:fl.tail,fuel:fl.fuel,wing:wing,nose:n*c.trim.mass,trimN:n};
+  return {cfg:cfg,loads:loads,cockpit:cockpit,n:n,w:w,area:num(sl.area),auto:auto,max:max}}
 
 var NAMES={empty:'Empty mass',pilot:'Cockpit',tail:'Tail water',fuel:'Fuel',wing:'Wing water',nose:'Trim weights'};
 
@@ -662,6 +691,9 @@ function render(){
   var ti=$('i_flight_tail');if(document.activeElement!==ti)ti.value=fl.tail;
   $('pilotSum').textContent=f(fl.pilot,0)+' kg + '+f(state.pilot.parachute,0)+' kg parachute + '+f(fl.supplies,0)+' kg supplies = '+f(b.cockpit,0)+' kg cockpit load';
   setupCard(b);
+  var sld=$('wingSlider'),w=b.loads.wing;sld.max=waterSteps.length-1;sld.value=waterSteps.indexOf(w);sld.disabled=!b.max;
+  $('wingVal').textContent=f(w,0)+' L';$('wingMaxTxt').textContent='max '+b.max+' L ('+f(b.cfg.mtom,0)+' kg)';
+  $('wingNote').textContent=!b.max?'No water possible within max take-off mass.':!fl.wingMax&&num(fl.wing)>b.max?'Limited by max take-off mass (you had '+f(num(fl.wing),0)+' L).':'';
   var scs=WB.scenarios(cfg,loads),to=scs[0],r=to.res,e=to.eval;
   var checks=WB.limitChecks(cfg,loads),badChecks=checks.filter(function(x){return !x.ok});
   var allOk=scs.every(function(s){return s.eval.ok})&&!badChecks.length;
